@@ -13,17 +13,23 @@ public class OrderDashboard extends JFrame {
         int id;
         String name;
         double price;
+        int stock;
         JCheckBox checkBox;
         JSpinner spinner;
 
-        ItemRow(int id, String name, double price) {
+        ItemRow(int id, String name, double price, int stock) {
             this.id = id;
             this.name = name;
             this.price = price;
+            this.stock = stock;
             this.checkBox = new JCheckBox(name + "  (₹" + String.format("%.2f", price) + ")");
-            // Default quantity is 0; min 0, max 99
-            this.spinner = new JSpinner(new SpinnerNumberModel(0, 0, 99, 1));
+            // Max quantity capped at available stock
+            this.spinner = new JSpinner(new SpinnerNumberModel(0, 0, stock, 1));
             this.spinner.setPreferredSize(new Dimension(55, 26));
+            if (stock == 0) {
+                this.checkBox.setEnabled(false);
+                this.spinner.setEnabled(false);
+            }
         }
     }
 
@@ -109,7 +115,7 @@ public class OrderDashboard extends JFrame {
                 double price = rs.getDouble("price");
                 int stock = rs.getInt("stock");
 
-                ItemRow row = new ItemRow(id, name, price);
+                ItemRow row = new ItemRow(id, name, price, stock);
                 itemRows.add(row);
 
                 JPanel rowPanel = new JPanel(new BorderLayout());
