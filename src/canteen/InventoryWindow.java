@@ -58,11 +58,12 @@ public class InventoryWindow extends JFrame {
         // Bottom button bar
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
 
-        JButton addStockBtn = new JButton("+ Add Stock");
-        JButton reduceStockBtn = new JButton("- Reduce Stock");
-        JButton setStockBtn = new JButton("Set Stock");
-        JButton addItemBtn = new JButton("Add New Item");
-        JButton refreshBtn = new JButton("Refresh");
+        JButton addStockBtn    = new JButton("+ Add Stock");
+        JButton reduceStockBtn  = new JButton("- Reduce Stock");
+        JButton setStockBtn     = new JButton("Set Stock");
+        JButton addItemBtn      = new JButton("Add New Item");
+        JButton deleteItemBtn   = new JButton("Delete Item");
+        JButton refreshBtn      = new JButton("Refresh");
 
         addStockBtn.setBackground(new Color(59, 109, 17));
         addStockBtn.setForeground(Color.WHITE);
@@ -76,11 +77,16 @@ public class InventoryWindow extends JFrame {
         addItemBtn.setForeground(Color.WHITE);
         addItemBtn.setFocusPainted(false);
 
+        deleteItemBtn.setBackground(new Color(140, 30, 30));
+        deleteItemBtn.setForeground(Color.WHITE);
+        deleteItemBtn.setFocusPainted(false);
+
         btnPanel.add(addStockBtn);
         btnPanel.add(reduceStockBtn);
         btnPanel.add(setStockBtn);
         btnPanel.add(Box.createHorizontalStrut(20));
         btnPanel.add(addItemBtn);
+        btnPanel.add(deleteItemBtn);
         btnPanel.add(refreshBtn);
         add(btnPanel, BorderLayout.SOUTH);
 
@@ -89,6 +95,7 @@ public class InventoryWindow extends JFrame {
         reduceStockBtn.addActionListener(e -> adjustStock(false));
         setStockBtn.addActionListener(e -> setStockDirectly());
         addItemBtn.addActionListener(e -> showAddItemDialog());
+        deleteItemBtn.addActionListener(e -> deleteItem());
         refreshBtn.addActionListener(e -> loadInventoryData());
 
         // When this window closes, refresh the dashboard menu
@@ -123,6 +130,42 @@ public class InventoryWindow extends JFrame {
 
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this, "Could not load inventory: " + ex.getMessage(),
+                    "DB Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Permanently deletes the selected item from food_items and inventory. */
+    private void deleteItem() {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select an item to delete.",
+                    "No selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int itemId  = (int) tableModel.getValueAt(selectedRow, COL_ID);
+        String name = (String) tableModel.getValueAt(selectedRow, COL_NAME);
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Permanently delete \"" + name + "\"?\nThis cannot be undone.",
+                "Confirm Delete", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try (Connection conn = DBConn.getConnection()) {
+            conn.setAutoCommit(false);
+            conn.prepareStatement(
+                    "DELETE FROM inventory WHERE food_item_id = " + itemId).executeUpdate();
+            conn.prepareStatement(
+                    "DELETE FROM food_items WHERE id = " + itemId).executeUpdate();
+            conn.commit();
+
+            JOptionPane.showMessageDialog(this,
+                    "\"" + name + "\" deleted.", "Deleted", JOptionPane.INFORMATION_MESSAGE);
+            loadInventoryData();
+
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Failed to delete: " + ex.getMessage(),
                     "DB Error", JOptionPane.ERROR_MESSAGE);
         }
     }
